@@ -1,0 +1,86 @@
+<% layout("/layout/mainWebsite/boilerplate.ejs"); %>
+    <div class="main-content-heading">
+        <h5>Hello, <%=currUser.name%>
+        </h5>
+        <p>Welcome back to you Account</p>
+    </div>
+
+    <div class="cards">
+        <div class="card me-4 mb-3" style="width: 20rem;background-color:#2563EB;color:#ffffff">
+            <div class="card-body">
+                <h3 class="card-title">Total Balance</h3>
+                <h4><%=currUser.balance.toLocaleString("en-IN")%></h4>
+            </div>
+        </div>
+        <div class="card me-4 mb-3" style="width: 16rem;">
+            <div class="card-body">
+                <h3 class="card-title">Income</h3>
+                <h4>₹<%=currUser.totalIncome %></h4>
+            </div>
+        </div>
+        <div class="card me-4 mb-3" style="width: 16rem;">
+            <div class="card-body">
+                <h3 class="card-title">Expenses</h3>
+                <h4>₹<%=currUser.totalExpense %></h4>
+            </div>
+        </div>
+        <div class="card me-4 mb-3" style="width: 16rem;">
+            <div class="card-body">
+                <h3 class="card-title">Saving</h3>
+                <h4><%=saving%></h4>
+            </div>
+        </div>
+    </div>
+    <div class="card mt-1" style="width:72.5rem;">
+        <div class="card-body card-quick-action">
+            <h5 class="card-title mb-3 ">Quick Actions</h5>
+            <div class="d-flex justify-content-between align-items-center flex-wrap">
+                <a href="/add-money" class="card-link  me-4"><i class="fa-solid fa-square-plus me-2"></i>Add Money</a>
+                <a href="/transfer-money" class="card-link  me-4"><i class="fa-brands fa-telegram me-2"></i>Transfer
+                    Money</a>
+                <a href="/pending" class="card-link  me-4"><i class="fa-solid fa-receipt me-1"></i>Pay Bills</a>
+                <a href="/transactions" class="card-link  me-4"><i class="fa-solid fa-file-invoice me-2"></i>View
+                    Transactions</a>
+
+            </div>
+        </div>
+    </div>
+    <div class="last-part">
+        <div class="card mt-3" style="width: 45%;">
+            <div class="card-body transaction-card">
+                <div class="d-flex justify-content-between align-items-center border-bottom pb-3">
+                    <h5 class="card-title transaction-card-heading mb-1">
+                        Transactions
+                    </h5>
+                    <a class="pending-viewAll" href="/transactions">View all</a>
+                </div>
+                <div class="transaction-list">
+                    <% for(let transaction of transactionData){%>
+                        <div class="transaction-item">
+
+                            <p><%=transaction.name%></p>
+                            <p><%=transaction.amount%></p>
+                        </div>
+                    <%}%>
+                </div>
+            </div>
+        </div>
+        <div class="card mt-3" style="width: 45%;">
+            <div class="card-body transaction-card">
+                <div class="d-flex justify-content-between align-items-center border-bottom pb-3">
+                    <h5 class="card-title transaction-card-heading mb-1">
+                        Pending
+                    </h5>
+                    <a class="pending-viewAll" href="/pending">View all</a>
+                </div>
+                <div class="transaction-list">
+                    <% for(let pending of pendingData){%>
+                        <div class="transaction-item">
+                            <p><%=pending.billName%></p>
+                            <p><%=pending.amount%></p>
+                        </div>
+                    <%}%>
+                </div>
+            </div>
+        </div>
+    </div>

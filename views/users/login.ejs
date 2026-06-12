@@ -1,0 +1,21 @@
+<% layout("/layout/authForm/boilerplate.ejs");%>
+    <h1>Login Form</h1>
+    <form action="/login" method="POST" class="needs-validation" novalidate>
+        <div class="mb-3">
+            <label class="form-label" for="email">Email</label>
+            <input class="form-control" id="email" name="email" placeholder="Enter Email" type="email" required>
+            <div class="invalid-feedback">
+                Enter Email
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="pin">PIN</label>
+            <input class="form-control" id="pin" name="pin" placeholder="Enter PIN" type="password" required>
+            <div class="invalid-feedback">
+                Enter pin
+            </div>
+        </div>
+        <div class="button-group">
+            <button class="btn btn-primary mb-3">Submit</button>
+        </div>
+    </form>

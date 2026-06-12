@@ -1,0 +1,44 @@
+<% layout("layout/mainWebsite/boilerplate.ejs"); %>
+    <div class="card">
+        <div class="pending-heading">
+            <h1>Transactions</h1>
+        </div>
+
+        <ul class="list-group list-group-flush">
+            <% for(let transaction of transactionData){%>
+                <li class="list-group-item pending-list">
+                    <div class="pending-left">
+                        <h6 class="mb-1">
+                            <%=transaction.name%>
+                        </h6>
+                    </div>
+                    <% if(transaction.type==="deposit" ){%>
+                        <div class="pending-amount">
+                            +<%=transaction.amount%>
+                        </div>
+                        <%}%>
+                            <% if(transaction.type==="withdraw" ){%>
+                                <div class="pending-amount">
+                                    -<%=transaction.amount%>
+                                </div>
+                                <%}%>
+                                    <% if(transaction.status==="success" ){ %>
+                                        <div style="color:#16a34a" class="pending-amount">
+                                            Success
+                                        </div>
+
+                                        <% } else if(transaction.status==="pending" ){ %>
+                                            <div style="color:#dc2626" class="pending-amount">
+                                                Failed
+                                            </div>
+
+                                            <% } else if(transaction.status==="failed" ){ %>
+                                                <div style="color:#dc2626" class="pending-amount">
+                                                    Failed
+                                                </div>
+                                                <% } %>
+
+                </li>
+                <%}%>
+        </ul>
+    </div>

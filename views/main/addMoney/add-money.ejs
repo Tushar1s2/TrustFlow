@@ -1,0 +1,113 @@
+<% layout("/layout/mainWebsite/boilerplate.ejs"); %>
+    <h3>Add Money</h3>
+    <p>Add money to your account using RazorPay</p>
+
+    <div class="card add-money-balance p-3">
+        <h6>Current Wallet Balance</h6>
+        <p><%=user.balance.toLocaleString("en-IN")%></p>
+    </div>
+
+    <div class="card mt-3 p-3">
+        <h6>Enter Amount</h6>
+        <form id="addMoneyForm" class="needs-validation" novalidate>
+            <input class="form-control mt-2" id="amount" name="amount" placeholder="Enter Amount" type="number"
+                required>
+            <div class="invalid-feedback">
+                Enter Valid Amount.
+            </div>
+            <div class="amount-icon-card mt-3">
+                <p>500</p>
+                <p>1000</p>
+                <p>2000</p>
+                <p>5000</p>
+                <p>10000</p>
+                <p>25000</p>
+                <p>50000</p>
+            </div>
+            <p class="mt-3 ms-2 amount-icon-line"><i class="fa-solid fa-triangle-exclamation amount-warning"></i> You
+                can add between
+                &#8377; 100 and &#8377; 100000 at a time.</p>
+            <h6>Payment Method</h6>
+            <div class="razorpay-btn mt-3">
+                <div class="razorpay-logo">
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                        <polygon points="6,22 13,6 20,22 15,22 13,14 11,22" fill="white" />
+                    </svg>
+                </div>
+                <div class="razorpay-text">
+                    <p>Razorpay Secure Payments</p>
+                    <span>UPI, Cards, Netbanking, Wallets & more</span>
+                </div>
+                <i class="bi bi-chevron-right"></i>
+            </div>
+            <p class="mt-3 ms-2 amount-icon-line2"><i class="fa-solid fa-lock"></i> Your payment is secured by Razorpay.
+                We do not store card detail.</p>
+            <button type="submit" class="btn btn-primary ms-1">Pay with RazorPay</button>
+        </form>
+    </div>
+
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+    <script>
+        document.querySelectorAll('.amount-icon-card p').forEach((chip) => {
+            chip.addEventListener('click', () => {
+                document.querySelector('#amount').value = chip.innerText;
+            });
+        });
+        document.querySelector("#addMoneyForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            console.log("FORM SUBMITTED");
+            const amount = document.querySelector("#amount").value;
+            try {
+                const response = await fetch("/create-order", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ amount })
+                });
+                const data = await response.json();
+                const options = {
+                    key: "<%= razorpayKey %>",
+                    amount: data.order.amount,
+                    currency: "INR",
+                    name: "TrustFlow",
+                    description: "Wallet Top Up",
+                    order_id: data.order.id,
+                    prefill: {
+                        name: "<%= user.name %>",
+                        email: "<%= user.email %>",
+                        contact: "<%=user.phoneNumber%>"
+                    },
+                    handler: async function (response) {
+                        try {
+                            const verifyResponse =
+                                await fetch("/verify-payment", {
+                                    method: "POST",
+                                    headers: {
+                                        "Content-Type": "application/json"
+                                    },
+                                    body: JSON.stringify(response)
+                                });
+                            const result = await verifyResponse.json();
+
+                            console.log(result);
+                            if (result.success) {
+                                window.location.href = "/transactions";
+                            } else {
+                                window.location.href = "/transactions";
+                            }
+                        } catch (err) {
+                            console.log(err);
+                            alert("Verification Failed");
+                        }
+                    }
+                };
+                const rzp = new Razorpay(options);
+                rzp.open();
+            } catch (err) {
+                console.log(err);
+                alert("Unable to create order");
+            }
+        });
+    </script>

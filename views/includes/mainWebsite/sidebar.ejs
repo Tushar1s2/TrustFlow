@@ -1,0 +1,167 @@
+<style>
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+
+        width: 260px;
+        height: 100vh;
+
+        background: #ffffff;
+
+        border-right: 1px solid #E5E7EB;
+
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+
+        z-index: 1050;
+    }
+
+    .sidebar-brand {
+        height: 60px;
+
+        display: flex;
+        align-items: center;
+
+        gap: 8px;
+
+        padding: 0 16px;
+
+        border-bottom: 1px solid #E5E7EB;
+
+        font-size: 1.1rem;
+        font-weight: 700;
+    }
+
+    .sidebar-brand i {
+        color: #2563EB;
+        font-size: 1.5rem;
+    }
+
+    .brand-blue {
+        color: #2563EB;
+    }
+
+    .sidebar-links {
+        padding: 12px;
+    }
+
+    .sidebar-link {
+        padding: 12px 14px;
+        margin-bottom: 4px;
+
+        text-decoration: none;
+
+        display: flex;
+        align-items: center;
+
+        gap: 12px;
+
+        border-radius: 12px;
+
+        color: #4B5563;
+
+        font-size: 15px;
+        font-weight: 500;
+
+        transition: .25s;
+    }
+
+    .sidebar-link:hover {
+        background: #F3F6FF;
+        color: #2563EB;
+    }
+
+    .sidebar-link.active {
+        background: #2563EB;
+        color: white;
+
+        box-shadow:
+            0 8px 24px rgba(37, 99, 235, .25);
+    }
+
+    .sidebar-link i {
+        width: 18px;
+        text-align: center;
+        font-size: 16px;
+    }
+
+    .logout-section {
+        padding: 16px;
+
+        border-top: 1px solid #E5E7EB;
+    }
+
+    .logout:hover {
+        background: #FEF2F2;
+        color: #DC2626;
+    }
+</style>
+<div class="sidebar">
+
+    <div>
+
+        <div class="sidebar-brand">
+            <i class="fa-solid fa-building-columns"></i>
+            <span>Trust<span class="brand-blue">Flow</span></span>
+        </div>
+
+        <div class="sidebar-links">
+
+            <a href="/dashboard" class="sidebar-link <%= currPage==='dashboard' ? 'active' : '' %>">
+
+                <i class="fa-solid fa-house"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <a href="/transactions" class="sidebar-link <%= currPage==='transactions' ? 'active' : '' %>">
+
+                <i class="fa-solid fa-sliders"></i>
+                <span>Transactions</span>
+            </a>
+
+            <a href="/transfer-money" class="sidebar-link <%= currPage==='transfer' ? 'active' : '' %>">
+
+                <i class="fa-solid fa-right-left"></i>
+                <span>Transfer Money</span>
+            </a>
+
+            <a href="/add-money" class="sidebar-link <%= currPage==='addMoney' ? 'active' : '' %>">
+
+                <i class="fa-regular fa-square-plus"></i>
+                <span>Add Money</span>
+            </a>
+
+            <a href="/pending" class="sidebar-link <%= currPage==='pending' ? 'active' : '' %>">
+
+                <i class="fa-solid fa-file-invoice-dollar"></i>
+                <span>Pending Bills</span>
+            </a>
+
+            <a href="/recipients" class="sidebar-link <%= currPage==='recipients' ? 'active' : '' %>">
+
+                <i class="fa-solid fa-address-book"></i>
+                <span>Recipients</span>
+            </a>
+
+            <a href="/profile" class="sidebar-link <%= currPage==='profile' ? 'active' : '' %>">
+
+                <i class="fa-regular fa-user"></i>
+                <span>Profile</span>
+            </a>
+
+        </div>
+
+    </div>
+
+    <div class="logout-section">
+
+        <a href="/logout" class="sidebar-link logout">
+            <i class="fa-solid fa-arrow-right-from-bracket"></i>
+            <span>Logout</span>
+        </a>
+
+    </div>
+
+</div>

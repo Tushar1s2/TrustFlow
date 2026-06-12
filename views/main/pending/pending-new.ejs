@@ -1,0 +1,39 @@
+<% layout("/layout/mainWebsite/boilerplate.ejs"); %>
+    <h1>Add New Bill</h1>
+    <form action="/pending/new" method="POST" class="needs-validation" novalidate>
+        <div class="mb-3">
+            <label class="form-label" for="billName">Bill Name</label>
+            <input class="form-control" id="billName" name="Pending[billName]" placeholder="Enter billName"
+                type="String" required>
+            <div class="invalid-feedback">
+                Enter Bill Name
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="paymentAddress">Banking Name</label>
+            <input class="form-control" id="paymentAddress" name="Pending[paymentAddress]"
+                placeholder="Enter Payment Address" type="String" required>
+            <div class="invalid-feedback">
+                Enter Payment Address
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="amount">Amount</label>
+            <input class="form-control" id="amount" name="Pending[amount]" placeholder="Enter Amount" type="number"
+                required>
+            <div class="invalid-feedback">
+                Enter Valid Amount.
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="dueDate">Due Date</label>
+            <input class="form-control" id="dueDate" name="Pending[dueDate]" placeholder="Enter Due Date" type="date"
+                required>
+            <div class="invalid-feedback">
+                Enter Due Date
+            </div>
+        </div>
+        <div class="button-group">
+            <button class="btn btn-primary mb-3">Submit</button>
+        </div>
+    </form>

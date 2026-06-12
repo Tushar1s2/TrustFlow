@@ -1,0 +1,21 @@
+<% layout("layout/mainWebsite/boilerplate.ejs"); %>
+<h1>New Recipient Form</h1>
+<form action="/recipients/new" method="POST" class="needs-validation" novalidate>
+        <div class="mb-3">
+            <label class="form-label" for="recipientName">Recipient Name</label>
+            <input class="form-control" id="recipientName" name="Recipients[recipientName]" placeholder="Enter Recipient Name" type="String" required>
+            <div class="invalid-feedback">
+                Enter Recipient Name
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="phoneNumber">Phone Number</label>
+            <input class="form-control" id="phoneNumber" name="Recipients[phoneNumber]" placeholder="Enter Phone Number" type="number" required>
+            <div class="invalid-feedback">
+                Enter Phone Number
+            </div>
+        </div>
+        <div class="button-group">
+            <button class="btn btn-primary mb-3">Submit</button>
+        </div>
+</form>

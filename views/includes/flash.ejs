@@ -1,0 +1,80 @@
+<style>
+    .flash-message{
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    min-width: 320px;
+    max-width: 400px;
+    padding: 14px 18px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: white;
+    font-weight: 500;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    z-index: 9999;
+    animation: slideIn 0.4s ease;
+}
+
+.success{
+    background: #16a34a;
+}
+
+.error{
+    background: #dc2626;
+}
+
+.close-btn{
+    margin-left: auto;
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+@keyframes slideIn{
+    from{
+        opacity: 0;
+        transform: translateX(100%);
+    }
+    to{
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+</style>
+
+
+<% if(successMsg && successMsg.length>0){ %>
+    <div class="flash-message success">
+        <i class="fa-solid fa-circle-check"></i>
+        <span><%= successMsg %></span>
+        <button class="close-btn">&times;</button>
+    </div>
+<% } %>
+
+<% if(errorMsg && errorMsg.length>0){ %>
+    <div class="flash-message error">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span><%= errorMsg %></span>
+        <button class="close-btn">&times;</button>
+    </div>
+<% } %>
+
+<script>
+    const flash = document.querySelector(".flash-message");
+
+    if(flash){
+        setTimeout(()=>{
+            flash.style.display = "none";
+        },3000);
+    }
+
+    document.querySelectorAll(".close-btn").forEach(btn=>{
+        btn.addEventListener("click",()=>{
+            btn.parentElement.remove();
+        });
+    });
+</script>

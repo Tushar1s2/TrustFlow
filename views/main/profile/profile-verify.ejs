@@ -1,0 +1,22 @@
+<% layout("/layout/mainWebsite/boilerplate.ejs"); %>
+    <h1>Verify Your Account</h1>
+    <form action="/profile/verify" method="post" class="needs-validation"novalidate>
+        <div class="mb-3">
+            <label class="form-label" for="password">Password</label>
+            <input class="form-control" id="password" name="password" placeholder="Enter Password" type="password"
+                required>
+            <div class="invalid-feedback">
+                Enter Password
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="confirmPassword">Password</label>
+            <input class="form-control" id="confirmPassword" name="confirmPassword" placeholder="Enter Confirm Password"
+                type="password" required>
+            <div class="invalid-feedback">
+                Enter Confirm Password
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary ms-auto">Submit</button>
+        <a href="/profile/verify/forget" class="btn btn-primary ms-3">Forget Password</a>
+    </form>

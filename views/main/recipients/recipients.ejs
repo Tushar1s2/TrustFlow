@@ -1,0 +1,27 @@
+<% layout("layout/mainWebsite/boilerplate.ejs"); %>
+    <div class="recipient-header border-bottom pb-2">
+        <div class="recipient-header-left-part">
+            <h1>Recipients</h1>
+        </div>
+        <div class="recipient-header-right-part">
+            <a class="btn btn-primary" href="recipients/new">Add New recipients</a>
+        </div>
+    </div>
+    <div class="recipient-container mt-3">
+        <%for(let recipient of recipients){%>
+            <div class="card-container">
+                <div class="recipient-avatar">
+                    <%= recipient.recipientName.charAt(0).toUpperCase() %>
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <%= recipient.recipientName %>
+                    </h5>
+                    <p class="card-text">
+                        <%= recipient.phoneNumber %>
+                    </p>
+                    <a href="/transfer-money/<%= recipient.phoneNumber %>" class="btn btn-primary">Pay</a>
+                </div>
+            </div>
+            <%}%>
+    </div>

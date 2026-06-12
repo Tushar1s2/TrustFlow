@@ -1,0 +1,152 @@
+<% layout("/layout/mainWebsite/boilerplate.ejs"); %>
+    <h1>Profile</h1>
+    <small>Manage your personal information and account detail</small>
+    <div class="card profile-card mt-2  mb-3 p-4">
+        <div class="d-flex w-100">
+            <div class="w-50 pe-4 border-end">
+                <h3>
+                    <%=user.name%>
+                </h3>
+                <p>
+                    <%=user.email%>
+                </p>
+                <p>
+                    <%=user.phoneNumber%>
+                </p>
+            </div>
+
+            <div class="w-50 ps-4">
+                <div class="info-row">
+                    <span class="info-label">Account Number</span>
+                    <span class="info-value">
+                        <%=user.accountNumber%>
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Date of Birth</span>
+                    <span class="info-value">
+                        <%=formattedDob%>
+                    </span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Address</span>
+                    <span class="info-value">
+                        <%=fullAddress%>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="profile-second-row">
+        <form action="/profile/save?_method=PUT" method="POST" id="saveForm" class="needs-validation" novalidate>
+            <div class="card w-55 mt-2 p-3">
+                <h4 class="mb-2">Personal Information</h4>
+                <div class="mb-3">
+                    <label class="form-label profile-label" for="name">Name</label>
+                    <input class="form-control profile-input" id="name" name="User[name]" value="<%=user.name%>"
+                        type="text" required disabled>
+                    <div class="invalid-feedback">
+                        Enter Name.
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="mb-3 col-md-6">
+                        <label class="form-label profile-label" for="phoneNumber">Phone Number</label>
+                        <input class="form-control profile-input" id="phoneNumber" name="User[phoneNumber]"
+                            value="<%=user.phoneNumber%>" type="number" required disabled>
+                        <div class="invalid-feedback">
+                            Enter Phone Number.
+                        </div>
+                    </div>
+                    <div class="mb-3 col-md-6">
+                        <label class="form-label profile-label" for="dob">Date of Birth</label>
+                        <input class="form-control profile-input" id="dob" name="User[dob]" value="<%=formattedDob%>"
+                            type="date" required disabled>
+                        <div class="invalid-feedback">
+                            Enter DOB.
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="mb-3 col-md-3">
+                        <label class="form-label profile-label" for="street">Street</label>
+                        <input class="form-control profile-input" id="street" name="User[address][street]"
+                            value="<%=user.address.street%>" type="text" required disabled>
+                        <div class="invalid-feedback">
+                            Enter Street
+                        </div>
+                    </div>
+                    <div class="mb-3 col-md-3">
+                        <label class="form-label profile-label" for="city">City</label>
+                        <input class="form-control profile-input" id="city" name="User[address][city]"
+                            value="<%=user.address.city%>" type="text" required disabled>
+                        <div class="invalid-feedback">
+                            Enter City
+                        </div>
+                    </div>
+                    <div class="mb-3 col-md-3">
+                        <label class="form-label profile-label" for="state">State</label>
+                        <input class="form-control profile-input" id="state" name="User[address][state]"
+                            value="<%=user.address.state%>" type="text" required disabled>
+                        <div class="invalid-feedback">
+                            Enter State
+                        </div>
+                    </div>
+                    <div class="mb-3 col-md-3">
+                        <label class="form-label profile-label" for="country">Country</label>
+                        <input class="form-control profile-input" id="country" name="User[address][country]"
+                            value="<%=user.address.country%>" type="text" required disabled>
+                        <div class="invalid-feedback">
+                            Enter Country
+                        </div>
+                    </div>
+                </div>
+                <div class="button-group">
+                    <a id="editBtn" class="btn btn-primary mb-3">Edit</a>
+                    <button type="submit" id="saveBtn" class="btn btn-primary mb-3 d-none">Save</button>
+                </div>
+            </div>
+        </form>
+        <div class="second-card">
+            <div class="action-card card p-3 mb-3">
+                <div class="action-icon">🔒</div>
+                <h6>Change PIN</h6>
+                <p>Update your PIN to keep your account secure.</p>
+                <a href="/profile/verify" class="btn btn-primary w-100">Change Password</a>
+            </div>
+            <div class="action-card danger-card card p-3">
+                <div class="action-icon">⚠️</div>
+                <h6>Delete Account</h6>
+                <p>Permanently delete your account and all your data.</p>
+                <a href="/profile/delete" class="btn btn-danger w-100">Delete Account</a>
+            </div>
+        </div>
+
+    </div>
+
+
+    <script>
+        const editBtn = document.querySelector("#editBtn");
+        const saveBtn = document.querySelector("#saveBtn");
+        const inputs = document.querySelectorAll(".profile-input");
+
+        editBtn.addEventListener("click", () => {
+            inputs.forEach((input) => {
+                input.disabled = false;
+            });
+            editBtn.classList.add("d-none");
+            saveBtn.classList.remove("d-none");
+        });
+
+        saveBtn.addEventListener("click", (e) => {
+            e.preventDefault();                         // ← stop auto submit first
+
+            inputs.forEach((input) => {
+                input.disabled = false;                 // ← keep enabled, NOT true
+            });
+
+            document.querySelector("#saveForm").submit(); // ← now submit with values
+        });
+
+    </script>

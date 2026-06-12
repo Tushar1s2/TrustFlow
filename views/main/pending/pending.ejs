@@ -1,0 +1,30 @@
+<% layout("/layout/mainWebsite/boilerplate.ejs"); %>
+
+    <div class="card">
+
+        <div class="pending-heading">
+            <h1>Pending Bills</h1>
+            <a href="/pending/new">
+                <i class="fa-solid fa-plus plus-icon"></i>
+            </a>
+        </div>
+
+        <ul class="list-group list-group-flush">
+            <% for(let pending of pendingData){%>
+                <li class="list-group-item pending-list">
+                    <div class="pending-left">
+                        <h6 class="mb-1"><%=pending.billName%></h6>
+                        <small class="pending-date ">Due: <%=pending.dueDate.toISOString().split("T")[0]%></small>
+                    </div>
+                    <div class="pending-amount">
+                        <%=pending.amount%>
+                    </div>
+                    <a href="/pending/pay" class="pay-btn">Pay</a>
+                </li>
+            <%}%>
+        </ul>
+    </div>
+
+
+
+    
