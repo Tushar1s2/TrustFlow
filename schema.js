@@ -33,7 +33,7 @@ const recipientSchema=joi.object({
 
 // Password Schema
 const passwordSchema=joi.object({
-    password: joi.string().min(8).required(),
+    password: joi.string().required(),
 });
 
 // Pin Schema

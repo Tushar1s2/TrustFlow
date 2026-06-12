@@ -8,13 +8,14 @@ const { isLoggedIn, isPin } = require("../middleware");
 const bcrypt = require("bcryptjs");
 const razorPay = require("../config/razorpay");
 const transactionService = require("../services/transactionService");
+const userService = require("../services/userService");
 const crypto = require("crypto");
-const expressError=require("../utils/expressError");
-const wrapAsync=require("../utils/wrapAsync");
-const {validatePending,validateRecipient}=require("../middleware");
+const expressError = require("../utils/expressError");
+const wrapAsync = require("../utils/wrapAsync");
+const { validatePending, validateRecipient } = require("../middleware");
 
 // Dashboard
-router.get("/dashboard", isLoggedIn,wrapAsync(async (req, res) => {
+router.get("/dashboard", isLoggedIn, wrapAsync(async (req, res) => {
     let currPage = "dashboard";
     let pendingData = await Pending.find({ pendingUser: req.user._id }).sort({ dueDate: 1 }).limit(4);;;
     const transactionData = await Transaction.find({
@@ -39,7 +40,7 @@ router.get("/dashboard", isLoggedIn,wrapAsync(async (req, res) => {
 }));
 
 // Pending
-router.get("/pending", isLoggedIn,wrapAsync(async (req, res) => {
+router.get("/pending", isLoggedIn, wrapAsync(async (req, res) => {
     let currPage = "pending";
     let pendingData = await Pending.find({ pendingUser: req.user._id }).sort({ dueDate: 1 });;
     res.render("main/pending/pending.ejs", { currPage, pendingData });
@@ -49,7 +50,7 @@ router.get("/pending/new", isLoggedIn, (req, res) => {
     let currPage = "pending";
     res.render("main/pending/pending-new.ejs", { currPage });
 })
-router.post("/pending/new", isLoggedIn,validatePending,wrapAsync(async (req, res) => {
+router.post("/pending/new", isLoggedIn, validatePending, wrapAsync(async (req, res) => {
     const pendingData = req.body.Pending;
     const registered = new Pending({
         pendingUser: req.user._id,
@@ -63,8 +64,8 @@ router.post("/pending/new", isLoggedIn,validatePending,wrapAsync(async (req, res
     res.redirect("/pending");
 }));
 
-router.get("/pending/pay",(req,res)=>{
-    throw new expressError(501,"Feature Coming Soon!");
+router.get("/pending/pay", (req, res) => {
+    throw new expressError(501, "Feature Coming Soon!");
 });
 
 
@@ -97,22 +98,22 @@ router.get("/profile/verify", wrapAsync(async (req, res) => {
 }));
 
 router.post("/profile/verify", wrapAsync(async (req, res) => {
-        const { password, confirmPassword } = req.body;
-        if (password !== confirmPassword) {
-            req.flash("error", "Passwords do not match");
-            return res.redirect("/profile/verify");
-        }
-        const user = await User.findById(req.user._id);
-        const isMatch = await bcrypt.compare(
-            password,
-            user.password
-        );
+    const { password, confirmPassword } = req.body;
+    if (password !== confirmPassword) {
+        req.flash("error", "Passwords do not match");
+        return res.redirect("/profile/verify");
+    }
+    const user = await User.findById(req.user._id);
+    const isMatch = await bcrypt.compare(
+        password,
+        user.password
+    );
 
-        if (!isMatch) {
-            req.flash("error", "Incorrect password");
-            return res.redirect("/profile/verify");
-        }
-        res.redirect("/profile/verify/change-pin-signup");
+    if (!isMatch) {
+        req.flash("error", "Incorrect password");
+        return res.redirect("/profile/verify");
+    }
+    res.redirect("/profile/verify/change-pin-signup");
 }));
 
 router.get("/profile/verify/change-pin-signup", (req, res) => {
@@ -138,48 +139,148 @@ router.get("/profile/change-pin", isLoggedIn, (req, res) => {
     res.render("main/profile/profile-changePin.ejs", { currPage });
 });
 
-router.post("/profile/change-pin", isLoggedIn,wrapAsync( async (req, res) => {
-        let pin = req.body.pin?.trim();
-        let confirmPin = req.body.confirmPin?.trim();
-        if (pin !== confirmPin) {
-            req.flash("error", "PINs do not match");
-            return res.redirect("/profile/change-pin");
-        }
-        const hashedPin = await bcrypt.hash(pin, 10);
-        await User.findByIdAndUpdate(req.user._id, { pin: hashedPin });
-        req.flash("success", "PIN changed successfully");
-        res.redirect("/profile");
-
-    
+router.post("/profile/change-pin", isLoggedIn, wrapAsync(async (req, res) => {
+    let pin = req.body.pin?.trim();
+    let confirmPin = req.body.confirmPin?.trim();
+    if (pin !== confirmPin) {
+        req.flash("error", "PINs do not match");
+        return res.redirect("/profile/change-pin");
+    }
+    const hashedPin = await bcrypt.hash(pin, 10);
+    await User.findByIdAndUpdate(req.user._id, { pin: hashedPin });
+    req.flash("success", "PIN changed successfully");
+    res.redirect("/profile");
 }));
+//Profile Delete
+router.delete(
+    "/profile/delete",
+    isLoggedIn,
+    wrapAsync(async (req, res, next) => {
 
+        const { pin, password } = req.body;
+
+        const user = await User.findById(
+            req.user._id
+        );
+
+        if (!pin) {
+            req.flash(
+                "error",
+                "PIN is required"
+            );
+            return res.redirect(
+                "/profile"
+            );
+        }
+
+        let isValidPin = false;
+
+        if (user.isGoogleUser) {
+            isValidPin =
+                await bcrypt.compare(
+                    pin,
+                    user.pin
+                );
+        } else {
+            const authResult =
+                await user.authenticate(
+                    pin
+                );
+
+            isValidPin =
+                authResult.user
+                    ? true
+                    : false;
+        }
+
+        if (!isValidPin) {
+            req.flash(
+                "error",
+                "Invalid PIN"
+            );
+            return res.redirect(
+                "/profile"
+            );
+        }
+
+        if (!user.isGoogleUser) {
+
+            if (!password) {
+                req.flash(
+                    "error",
+                    "Password is required"
+                );
+                return res.redirect(
+                    "/profile"
+                );
+            }
+
+            const isValidPassword =
+                await bcrypt.compare(
+                    password,
+                    user.password
+                );
+
+            if (!isValidPassword) {
+                req.flash(
+                    "error",
+                    "Invalid Password"
+                );
+                return res.redirect(
+                    "/profile"
+                );
+            }
+        }
+
+        // Delete all user related data
+        await userService.deleteAccount(
+            user._id
+        );
+
+        // Logout user
+        req.logout((err) => {
+
+            if (err) {
+                return next(err);
+            }
+
+            req.flash(
+                "success",
+                "Account deleted successfully"
+            );
+
+            res.redirect("/");
+        });
+
+    })
+);
 // Signup-ForgetPassword
 router.get("/profile/verify/forget", (req, res) => {
     let currPage = "profile";
     res.render("main/profile/forget-password.ejs", { currPage });
 });
 router.post("/profile/verify/forget", wrapAsync(async (req, res) => {
-        let { pin, confirmPin } = req.body;
+    let { pin, confirmPin } = req.body;
 
-        if (pin !== confirmPin) {
-            req.flash("error", "PIN does not match");
-            return res.redirect("/profile/verify/forget");
-        }
+    if (pin !== confirmPin) {
+        req.flash("error", "PIN does not match");
+        return res.redirect("/profile/verify/forget");
+    }
 
-        let user = await User.findById(req.user._id);
-        console.log("USER FROM DB:", user);
+    let user = await User.findById(req.user._id);
+    console.log("USER FROM DB:", user);
 
-        const result = await user.authenticate(pin);
-        console.log("AUTH RESULT:", result);
+    const result = await user.authenticate(pin);
+    console.log("AUTH RESULT:", result);
 
-        if (!result.user) {
-            req.flash("error", "Incorrect PIN");
-            return res.redirect("/profile/verify/forget");
-        }
-        req.flash("success", "PIN verified");
-        res.redirect("/profile/verify/change-pin-signup");
+    if (!result.user) {
+        req.flash("error", "Incorrect PIN");
+        return res.redirect("/profile/verify/forget");
+    }
+    req.flash("success", "PIN verified");
+    res.redirect("/profile/verify/change-pin-signup");
 
-    
+
 }));
 
 // Recipents
@@ -192,7 +293,7 @@ router.get("/recipients/new", (req, res) => {
     let currPage = "recipients";
     res.render("main/recipients/recipients-new.ejs", { currPage });
 });
-router.post("/recipients/new",validateRecipient,wrapAsync(async (req, res) => {
+router.post("/recipients/new", validateRecipient, wrapAsync(async (req, res) => {
     let { recipientName, phoneNumber } = req.body.Recipients;
     let user = await User.findOne({
         phoneNumber: phoneNumber
@@ -224,7 +325,7 @@ router.get("/transfer-money/:phoneNumber", isLoggedIn, wrapAsync(async (req, res
 }));
 
 // Add-Money
-router.get("/add-money",wrapAsync( async (req, res) => {
+router.get("/add-money", wrapAsync(async (req, res) => {
     let currPage = "add-money";
     let user = await User.findById(req.user._id);
     res.render("main/addMoney/add-money.ejs", { currPage, user, razorpayKey: process.env.RAZORPAY_KEY_ID });
@@ -292,85 +393,85 @@ router.get("/transactions", isLoggedIn, wrapAsync(async (req, res) => {
 }));
 
 // Transfer-Money
-router.get("/transfer-money", isLoggedIn,wrapAsync( async (req, res) => {
+router.get("/transfer-money", isLoggedIn, wrapAsync(async (req, res) => {
     let currPage = "transfer";
     let recipientData = await Recipients.find({ recipientOwner: req.user._id });
-    res.render("main/transfer/transfer.ejs", { currPage, recipientData,selectedPhoneNumber: null});
+    res.render("main/transfer/transfer.ejs", { currPage, recipientData, selectedPhoneNumber: null });
 }));
 
 
-router.post("/transfer-money", isLoggedIn,wrapAsync( async (req, res) => {
-    
-        const { phoneNumber, message, pin } = req.body;
-        const amount = Number(req.body.amount);
-        const recipient = await User.findOne({
-            phoneNumber: Number(phoneNumber)
-        });
-        if (!recipient) {
-            req.flash("error", "Recipient not found");
-            return res.redirect("/transfer-money");
-        }
-        const sender = await User.findById(req.user._id);
-        if (!amount || amount < 100 || amount > 100000) {
-            req.flash(
-                "error",
-                "Amount must be between ₹100 and ₹100000"
-            );
-            return res.redirect("/transfer-money");
-        }
-        if (sender._id.equals(recipient._id)) {
-            req.flash(
-                "error",
-                "You cannot transfer money to yourself"
-            );
-            return res.redirect("/transfer-money");
-        }
-        if (sender.balance < amount) {
-            req.flash(
-                "error",
-                "Insufficient balance"
-            );
-            return res.redirect("/transfer-money");
-        }
-        if (!pin) {
-            req.flash(
-                "error",
-                "PIN is required"
-            );
-            return res.redirect("/transfer-money");
-        }
-        let isValidPin = false;
-        if (sender.isGoogleUser) {
-            isValidPin = await bcrypt.compare(
-                pin,
-                sender.pin
-            );
-        } else {
-            const authResult =
-                await sender.authenticate(pin);
+router.post("/transfer-money", isLoggedIn, wrapAsync(async (req, res) => {
 
-            isValidPin =
-                authResult.user ? true : false;
-        }
-        if (!isValidPin) {
-            req.flash(
-                "error",
-                "Invalid PIN"
-            );
-            return res.redirect("/transfer-money");
-        }
-        await transactionService.transfer({
-            sender,
-            recipient,
-            amount,
-            message
-        });
+    const { phoneNumber, message, pin } = req.body;
+    const amount = Number(req.body.amount);
+    const recipient = await User.findOne({
+        phoneNumber: Number(phoneNumber)
+    });
+    if (!recipient) {
+        req.flash("error", "Recipient not found");
+        return res.redirect("/transfer-money");
+    }
+    const sender = await User.findById(req.user._id);
+    if (!amount || amount < 100 || amount > 100000) {
         req.flash(
-            "success",
-            "Money transferred successfully"
+            "error",
+            "Amount must be between ₹100 and ₹100000"
         );
-        return res.redirect("/transactions");
+        return res.redirect("/transfer-money");
+    }
+    if (sender._id.equals(recipient._id)) {
+        req.flash(
+            "error",
+            "You cannot transfer money to yourself"
+        );
+        return res.redirect("/transfer-money");
+    }
+    if (sender.balance < amount) {
+        req.flash(
+            "error",
+            "Insufficient balance"
+        );
+        return res.redirect("/transfer-money");
+    }
+    if (!pin) {
+        req.flash(
+            "error",
+            "PIN is required"
+        );
+        return res.redirect("/transfer-money");
+    }
+    let isValidPin = false;
+    if (sender.isGoogleUser) {
+        isValidPin = await bcrypt.compare(
+            pin,
+            sender.pin
+        );
+    } else {
+        const authResult =
+            await sender.authenticate(pin);
 
-    }));
+        isValidPin =
+            authResult.user ? true : false;
+    }
+    if (!isValidPin) {
+        req.flash(
+            "error",
+            "Invalid PIN"
+        );
+        return res.redirect("/transfer-money");
+    }
+    await transactionService.transfer({
+        sender,
+        recipient,
+        amount,
+        message
+    });
+    req.flash(
+        "success",
+        "Money transferred successfully"
+    );
+    return res.redirect("/transactions");
+
+}));
 
 module.exports = router; 

@@ -39,7 +39,7 @@ module.exports.validatePending = (req, res, next) => {
 }
 module.exports.validateUser = (req, res, next) => {
     let dataToValidate = { ...req.body.User, pin: req.body.pin };
-    let { error } = registerSchema.validate(dataToValidate);
+    let { error } = userSchema.validate(dataToValidate);
     if (error) {
         throw new expressError(400, error.details[0].message);
     } else {
