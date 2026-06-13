@@ -21,8 +21,13 @@ const methodOverride = require("method-override");
 const Recipients = require("./models/recipients");
 const expressError = require("./utils/expressError");
 const { errorMonitor } = require('stream');
+const helmet = require("helmet");
 
-
+app.use(
+    helmet({
+        contentSecurityPolicy: false
+    })
+);
 app.set("view engine", "ejs");
 app.set("views", path.join(__dirname, "views"));
 app.engine("ejs", ejsMate);
@@ -90,7 +95,7 @@ main().catch((err) => {
 app.use((req, res, next) => {
     res.locals.successMsg = req.flash("success");
     res.locals.errorMsg = req.flash("error");
-    
+
     res.locals.currUser = req.user;
     next();
 });

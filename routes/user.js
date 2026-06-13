@@ -5,6 +5,28 @@ const passport = require("passport");
 const bcrypt = require("bcryptjs");
 const wrapAsync = require("../utils/wrapAsync");
 const { validateUser, validatePassword, validatePin } = require("../middleware");
+const rateLimit = require("express-rate-limit");
+
+const loginLimiter = rateLimit({
+    windowMs: 5 * 60 * 1000,
+    max: 5,
+
+    handler: (req, res) => {
+        req.flash(
+            "error",
+            "Too many login attempts. Try again after 5 minutes."
+        );
+
+        res.redirect("/login");
+    }
+});
+const registerLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 5,
+    handler:(req,res)=>{
+        req.flash("error","Too many registration attempt. Try again after 5 minutes");
+    }
+});
 
 
 //Signup Page
@@ -12,7 +34,7 @@ router.get("/signup", (req, res) => {
     let currPage = "signup";
     res.render("users/signup.ejs", { currPage });
 });
-router.post("/signup", validateUser, wrapAsync(async (req, res) => {
+router.post("/signup", registerLimiter, validateUser, wrapAsync(async (req, res) => {
     const {
         name,
         email,
@@ -66,7 +88,7 @@ router.get("/login", (req, res) => {
     res.render("users/login.ejs", { currPage });
 });
 router.post(
-    "/login",
+    "/login", loginLimiter,
     (req, res, next) => {
         console.log("BODY:", req.body);
         next();

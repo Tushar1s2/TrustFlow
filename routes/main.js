@@ -13,6 +13,32 @@ const crypto = require("crypto");
 const expressError = require("../utils/expressError");
 const wrapAsync = require("../utils/wrapAsync");
 const { validatePending, validateRecipient } = require("../middleware");
+const rateLimit=require("express-rate-limit");
+
+const forgotPasswordLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    max: 3
+});
+const transferLimiter = rateLimit({
+    windowMs: 1 * 60 * 1000,
+    max: 10,
+
+    handler: (req, res) => {
+        req.flash(
+            "error",
+            "Too many transfer attempts. Try again later."
+        );
+        res.redirect("/transfer-money");
+    }
+});
+const addMoneyLimiter = rateLimit({
+    windowMs: 5 * 60 * 1000,
+    max: 10
+});
+const deleteAccountLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 3
+});
 
 // Dashboard
 router.get("/dashboard", isLoggedIn, wrapAsync(async (req, res) => {
@@ -97,7 +123,7 @@ router.get("/profile/verify", wrapAsync(async (req, res) => {
     res.render("main/profile/profile-verify.ejs", { currPage });
 }));
 
-router.post("/profile/verify", wrapAsync(async (req, res) => {
+router.post("/profile/verify",forgotPasswordLimiter, wrapAsync(async (req, res) => {
     const { password, confirmPassword } = req.body;
     if (password !== confirmPassword) {
         req.flash("error", "Passwords do not match");
@@ -139,7 +165,7 @@ router.get("/profile/change-pin", isLoggedIn, (req, res) => {
     res.render("main/profile/profile-changePin.ejs", { currPage });
 });
 
-router.post("/profile/change-pin", isLoggedIn, wrapAsync(async (req, res) => {
+router.post("/profile/change-pin", isLoggedIn,forgotPasswordLimiter, wrapAsync(async (req, res) => {
     let pin = req.body.pin?.trim();
     let confirmPin = req.body.confirmPin?.trim();
     if (pin !== confirmPin) {
@@ -154,7 +180,7 @@ router.post("/profile/change-pin", isLoggedIn, wrapAsync(async (req, res) => {
 //Profile Delete
 router.delete(
     "/profile/delete",
-    isLoggedIn,
+    isLoggedIn,deleteAccountLimiter,
     wrapAsync(async (req, res, next) => {
 
         const { pin, password } = req.body;
@@ -330,7 +356,7 @@ router.get("/add-money", wrapAsync(async (req, res) => {
     let user = await User.findById(req.user._id);
     res.render("main/addMoney/add-money.ejs", { currPage, user, razorpayKey: process.env.RAZORPAY_KEY_ID });
 }));
-router.post("/create-order", isLoggedIn, async (req, res) => {
+router.post("/create-order", isLoggedIn,addMoneyLimiter,async (req, res) => {
     try {
         const amount = Number(req.body.amount);
         if (!amount || amount < 100 || amount > 100000) {
@@ -400,7 +426,7 @@ router.get("/transfer-money", isLoggedIn, wrapAsync(async (req, res) => {
 }));
 
 
-router.post("/transfer-money", isLoggedIn, wrapAsync(async (req, res) => {
+router.post("/transfer-money", isLoggedIn,transferLimiter, wrapAsync(async (req, res) => {
 
     const { phoneNumber, message, pin } = req.body;
     const amount = Number(req.body.amount);
