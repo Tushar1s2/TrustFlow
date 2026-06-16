@@ -111,6 +111,10 @@ app.use("/", mainRoute);
 
 //1.No route
 app.use((req, res, next) => {
+    if (req.originalUrl.startsWith("/.well-known")) {
+        return res.status(204).end();
+    }
+
     next(new expressError(404, "Page not found"));
 });
 // 2.Global Error Handling

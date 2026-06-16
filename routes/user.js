@@ -6,6 +6,7 @@ const bcrypt = require("bcryptjs");
 const wrapAsync = require("../utils/wrapAsync");
 const { validateUser, validatePassword, validatePin } = require("../middleware");
 const rateLimit = require("express-rate-limit");
+const { logAction } = require("../services/auditLog");
 
 const loginLimiter = rateLimit({
     windowMs: 5 * 60 * 1000,
@@ -74,6 +75,7 @@ router.post("/signup/password", validatePassword, wrapAsync(async (req, res) => 
     }
     const hashedPassword = await bcrypt.hash(password, 10);
     await User.findByIdAndUpdate(req.user._id, { password: hashedPassword });
+    await logAction(req,"LOGIN_SUCCESS",{});
     req.flash("success", `Welcome to TrustFlow, ${req.session.name}`);
     res.redirect("/dashboard");
 }));
@@ -101,6 +103,7 @@ router.post(
 
         console.log("Authenticated!");
         console.log(req.user);
+        await logAction(req,"LOGIN_SUCCESS",{});
         req.flash(
             "success",
             `Welcome back to TrustFlow, ${req.user.name}`
@@ -115,11 +118,12 @@ router.get("/auth/google/callback",
     passport.authenticate('google', {
         failureRedirect: '/login'
     }),
-    (req, res) => {
+    async(req, res) => {
         res.locals.username = req.user.name;
         if (!req.user.pin) {
             return res.redirect("/signup/pin")
         }
+        await logAction(req,"LOGIN_SUCCESS",{});
         req.flash("success", `Welcome back to TrustFlow, ${req.user.name}`);
         res.redirect('/dashboard')
     }
@@ -178,7 +182,8 @@ router.post("/signup/pin", wrapAsync(async (req, res) => {
 ));
 
 // Logout
-router.get("/logout", (req, res) => {
+router.get("/logout", async(req, res) => {
+    await logAction(req,"LOGOUT",{});
     req.logOut((err) => {
         if (err) {
             req.flash("error", "Something went wrong");

@@ -21,6 +21,7 @@ async function deposit({ userId, orderId, paymentId }) {
     transaction.status = "success";
     transaction.razorpayPaymentId = paymentId;
     await transaction.save();
+    return transaction.amount;
 };
 
 

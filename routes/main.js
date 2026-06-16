@@ -13,7 +13,8 @@ const crypto = require("crypto");
 const expressError = require("../utils/expressError");
 const wrapAsync = require("../utils/wrapAsync");
 const { validatePending, validateRecipient } = require("../middleware");
-const rateLimit=require("express-rate-limit");
+const rateLimit = require("express-rate-limit");
+const { logAction } = require("../services/auditLog");
 
 const forgotPasswordLimiter = rateLimit({
     windowMs: 60 * 60 * 1000,
@@ -123,7 +124,7 @@ router.get("/profile/verify", wrapAsync(async (req, res) => {
     res.render("main/profile/profile-verify.ejs", { currPage });
 }));
 
-router.post("/profile/verify",forgotPasswordLimiter, wrapAsync(async (req, res) => {
+router.post("/profile/verify", forgotPasswordLimiter, wrapAsync(async (req, res) => {
     const { password, confirmPassword } = req.body;
     if (password !== confirmPassword) {
         req.flash("error", "Passwords do not match");
@@ -155,6 +156,7 @@ router.post("/profile/verify/change-pin-signup", wrapAsync(async (req, res) => {
     let user = await User.findById(req.user._id);
     await user.setPassword(pin);
     await user.save();
+    await logAction(req,"CHANGE_PIN",{});
     req.flash("success", "Updated your PIN");
     return res.redirect("/profile");
 }));
@@ -165,7 +167,7 @@ router.get("/profile/change-pin", isLoggedIn, (req, res) => {
     res.render("main/profile/profile-changePin.ejs", { currPage });
 });
 
-router.post("/profile/change-pin", isLoggedIn,forgotPasswordLimiter, wrapAsync(async (req, res) => {
+router.post("/profile/change-pin", isLoggedIn, forgotPasswordLimiter, wrapAsync(async (req, res) => {
     let pin = req.body.pin?.trim();
     let confirmPin = req.body.confirmPin?.trim();
     if (pin !== confirmPin) {
@@ -174,13 +176,14 @@ router.post("/profile/change-pin", isLoggedIn,forgotPasswordLimiter, wrapAsync(a
     }
     const hashedPin = await bcrypt.hash(pin, 10);
     await User.findByIdAndUpdate(req.user._id, { pin: hashedPin });
+    await logAction(req,"CHANGE_PIN",{});
     req.flash("success", "PIN changed successfully");
     res.redirect("/profile");
 }));
 //Profile Delete
 router.delete(
     "/profile/delete",
-    isLoggedIn,deleteAccountLimiter,
+    isLoggedIn, deleteAccountLimiter,
     wrapAsync(async (req, res, next) => {
 
         const { pin, password } = req.body;
@@ -262,7 +265,7 @@ router.delete(
         await userService.deleteAccount(
             user._id
         );
-
+        await logAction(req,"DELETE_ACCOUNT",{});
         // Logout user
         req.logout((err) => {
 
@@ -324,6 +327,8 @@ router.post("/recipients/new", validateRecipient, wrapAsync(async (req, res) => 
     let user = await User.findOne({
         phoneNumber: phoneNumber
     });
+    const userId=user._id;
+    const userPhoneNumber=user.phoneNumber;
     if (!user) {
         req.flash("error", "User not found");
         return res.redirect("/recipients/new");
@@ -334,6 +339,10 @@ router.post("/recipients/new", validateRecipient, wrapAsync(async (req, res) => 
         phoneNumber: phoneNumber
     });
     await registered.save();
+    await logAction(req,"ADD_RECIPIENT",{
+        userId,
+        userPhoneNumber
+    });
     req.flash("success", "Updated Your recipients list");
     res.redirect("/recipients");
 }));
@@ -356,7 +365,7 @@ router.get("/add-money", wrapAsync(async (req, res) => {
     let user = await User.findById(req.user._id);
     res.render("main/addMoney/add-money.ejs", { currPage, user, razorpayKey: process.env.RAZORPAY_KEY_ID });
 }));
-router.post("/create-order", isLoggedIn,addMoneyLimiter,async (req, res) => {
+router.post("/create-order", isLoggedIn, addMoneyLimiter, async (req, res) => {
     try {
         const amount = Number(req.body.amount);
         if (!amount || amount < 100 || amount > 100000) {
@@ -394,11 +403,12 @@ router.post(
                     success: false
                 });
             }
-            await transactionService.deposit({
+            const amount = await transactionService.deposit({
                 userId: req.user._id,
                 orderId: razorpay_order_id,
                 paymentId: razorpay_payment_id
             });
+            await logAction(req, "ADD_MONEY", { amount });
             res.json({
                 success: true
             });
@@ -426,13 +436,15 @@ router.get("/transfer-money", isLoggedIn, wrapAsync(async (req, res) => {
 }));
 
 
-router.post("/transfer-money", isLoggedIn,transferLimiter, wrapAsync(async (req, res) => {
+router.post("/transfer-money", isLoggedIn, transferLimiter, wrapAsync(async (req, res) => {
 
     const { phoneNumber, message, pin } = req.body;
     const amount = Number(req.body.amount);
     const recipient = await User.findOne({
         phoneNumber: Number(phoneNumber)
     });
+    const recipientId = recipient._id;
+    const recipientPhoneNumber = recipient.phoneNumber;
     if (!recipient) {
         req.flash("error", "Recipient not found");
         return res.redirect("/transfer-money");
@@ -491,6 +503,11 @@ router.post("/transfer-money", isLoggedIn,transferLimiter, wrapAsync(async (req,
         recipient,
         amount,
         message
+    });
+    await logAction(req, "TRANSFER_MONEY", {
+        recipientId,
+        recipientPhoneNumber,
+        amount
     });
     req.flash(
         "success",
