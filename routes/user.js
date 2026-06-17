@@ -24,8 +24,8 @@ const loginLimiter = rateLimit({
 const registerLimiter = rateLimit({
     windowMs: 60 * 60 * 1000,
     max: 5,
-    handler:(req,res)=>{
-        req.flash("error","Too many registration attempt. Try again after 5 minutes");
+    handler: (req, res) => {
+        req.flash("error", "Too many registration attempt. Try again after 5 minutes");
     }
 });
 
@@ -75,7 +75,7 @@ router.post("/signup/password", validatePassword, wrapAsync(async (req, res) => 
     }
     const hashedPassword = await bcrypt.hash(password, 10);
     await User.findByIdAndUpdate(req.user._id, { password: hashedPassword });
-    await logAction(req,"LOGIN_SUCCESS",{});
+    await logAction(req, "LOGIN_SUCCESS", {});
     req.flash("success", `Welcome to TrustFlow, ${req.session.name}`);
     res.redirect("/dashboard");
 }));
@@ -100,10 +100,12 @@ router.post(
         failureFlash: true
     }),
     async (req, res) => {
-
-        console.log("Authenticated!");
-        console.log(req.user);
-        await logAction(req,"LOGIN_SUCCESS",{});
+        const lockStatus = await isAccountLocked(req.user);
+        if (lockStatus.locked) {
+            req.flash("error", lockStatus.message);
+            return res.redirect("/transfer-money");
+        }
+        await logAction(req, "LOGIN_SUCCESS", {});
         req.flash(
             "success",
             `Welcome back to TrustFlow, ${req.user.name}`
@@ -118,12 +120,12 @@ router.get("/auth/google/callback",
     passport.authenticate('google', {
         failureRedirect: '/login'
     }),
-    async(req, res) => {
+    async (req, res) => {
         res.locals.username = req.user.name;
         if (!req.user.pin) {
             return res.redirect("/signup/pin")
         }
-        await logAction(req,"LOGIN_SUCCESS",{});
+        await logAction(req, "LOGIN_SUCCESS", {});
         req.flash("success", `Welcome back to TrustFlow, ${req.user.name}`);
         res.redirect('/dashboard')
     }
@@ -142,7 +144,7 @@ router.post("/signup/pin", wrapAsync(async (req, res) => {
     const address = req.body.User.address;
     const phoneNumber = req.body.User.phoneNumber;
     const dob = req.body.User.dob;
-
+    
     // Check pins match
     if (pin !== confirmPin) {
         req.flash(
@@ -182,8 +184,8 @@ router.post("/signup/pin", wrapAsync(async (req, res) => {
 ));
 
 // Logout
-router.get("/logout", async(req, res) => {
-    await logAction(req,"LOGOUT",{});
+router.get("/logout", async (req, res) => {
+    await logAction(req, "LOGOUT", {});
     req.logOut((err) => {
         if (err) {
             req.flash("error", "Something went wrong");

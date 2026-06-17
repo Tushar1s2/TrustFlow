@@ -15,6 +15,7 @@ const wrapAsync = require("../utils/wrapAsync");
 const { validatePending, validateRecipient } = require("../middleware");
 const rateLimit = require("express-rate-limit");
 const { logAction } = require("../services/auditLog");
+const { isAccountLocked,handleFailedPin,resetFailedPinAttempts } = require("../services/accountLockService");
 
 const forgotPasswordLimiter = rateLimit({
     windowMs: 60 * 60 * 1000,
@@ -135,11 +136,11 @@ router.post("/profile/verify", forgotPasswordLimiter, wrapAsync(async (req, res)
         password,
         user.password
     );
-
     if (!isMatch) {
         req.flash("error", "Incorrect password");
         return res.redirect("/profile/verify");
     }
+
     res.redirect("/profile/verify/change-pin-signup");
 }));
 
@@ -154,9 +155,14 @@ router.post("/profile/verify/change-pin-signup", wrapAsync(async (req, res) => {
         return res.redirect("/profile/verify/change-pin-signup");
     }
     let user = await User.findById(req.user._id);
+    const lockStatus = await isAccountLocked(user);
+    if (lockStatus.locked) {
+        req.flash("error", lockStatus.message);
+        return res.redirect("/profile/verify/change-pin-signup");
+    }
     await user.setPassword(pin);
     await user.save();
-    await logAction(req,"CHANGE_PIN",{});
+    await logAction(req, "CHANGE_PIN", {});
     req.flash("success", "Updated your PIN");
     return res.redirect("/profile");
 }));
@@ -174,9 +180,15 @@ router.post("/profile/change-pin", isLoggedIn, forgotPasswordLimiter, wrapAsync(
         req.flash("error", "PINs do not match");
         return res.redirect("/profile/change-pin");
     }
+    const user = await User.findById(req.user._id);
+    const lockStatus = await isAccountLocked(user);
+    if (lockStatus.locked) {
+        req.flash("error", lockStatus.message);
+        return res.redirect("/profile/change-pin");
+    }
     const hashedPin = await bcrypt.hash(pin, 10);
     await User.findByIdAndUpdate(req.user._id, { pin: hashedPin });
-    await logAction(req,"CHANGE_PIN",{});
+    await logAction(req, "CHANGE_PIN", {});
     req.flash("success", "PIN changed successfully");
     res.redirect("/profile");
 }));
@@ -191,6 +203,12 @@ router.delete(
         const user = await User.findById(
             req.user._id
         );
+        const lockStatus = await isAccountLocked(user);
+
+        if (lockStatus.locked) {
+            req.flash("error", lockStatus.message);
+            return res.redirect("/profile");
+        }
 
         if (!pin) {
             req.flash(
@@ -223,6 +241,8 @@ router.delete(
         }
 
         if (!isValidPin) {
+            await handleFailedPin(user);
+
             req.flash(
                 "error",
                 "Invalid PIN"
@@ -231,7 +251,7 @@ router.delete(
                 "/profile"
             );
         }
-
+        await resetFailedPinAttempts(user);
         if (!user.isGoogleUser) {
 
             if (!password) {
@@ -265,7 +285,7 @@ router.delete(
         await userService.deleteAccount(
             user._id
         );
-        await logAction(req,"DELETE_ACCOUNT",{});
+        await logAction(req, "DELETE_ACCOUNT", {});
         // Logout user
         req.logout((err) => {
 
@@ -295,21 +315,31 @@ router.post("/profile/verify/forget", wrapAsync(async (req, res) => {
         req.flash("error", "PIN does not match");
         return res.redirect("/profile/verify/forget");
     }
-
     let user = await User.findById(req.user._id);
-    console.log("USER FROM DB:", user);
-
-    const result = await user.authenticate(pin);
-    console.log("AUTH RESULT:", result);
-
-    if (!result.user) {
-        req.flash("error", "Incorrect PIN");
+    const lockStatus = await isAccountLocked(user);
+    if (lockStatus.locked) {
+        req.flash("error", lockStatus.message);
         return res.redirect("/profile/verify/forget");
     }
-    req.flash("success", "PIN verified");
-    res.redirect("/profile/verify/change-pin-signup");
-
-
+    const result = await user.authenticate(pin);
+    if (!result.user) {
+        await handleFailedPin(user);
+        req.flash(
+            "error",
+            "Incorrect PIN"
+        );
+        return res.redirect(
+            "/profile/verify/forget"
+        );
+    }
+    await resetFailedPinAttempts(user);
+    req.flash(
+        "success",
+        "PIN verified"
+    );
+    return res.redirect(
+        "/profile/verify/change-pin-signup"
+    );
 }));
 
 // Recipents
@@ -327,8 +357,8 @@ router.post("/recipients/new", validateRecipient, wrapAsync(async (req, res) => 
     let user = await User.findOne({
         phoneNumber: phoneNumber
     });
-    const userId=user._id;
-    const userPhoneNumber=user.phoneNumber;
+    const userId = user._id;
+    const userPhoneNumber = user.phoneNumber;
     if (!user) {
         req.flash("error", "User not found");
         return res.redirect("/recipients/new");
@@ -339,7 +369,7 @@ router.post("/recipients/new", validateRecipient, wrapAsync(async (req, res) => 
         phoneNumber: phoneNumber
     });
     await registered.save();
-    await logAction(req,"ADD_RECIPIENT",{
+    await logAction(req, "ADD_RECIPIENT", {
         userId,
         userPhoneNumber
     });
@@ -450,6 +480,12 @@ router.post("/transfer-money", isLoggedIn, transferLimiter, wrapAsync(async (req
         return res.redirect("/transfer-money");
     }
     const sender = await User.findById(req.user._id);
+    const lockStatus = await isAccountLocked(sender);
+    if (lockStatus.locked) {
+        req.flash("error", lockStatus.message);
+        return res.redirect("/transfer-money");
+    }
+
     if (!amount || amount < 100 || amount > 100000) {
         req.flash(
             "error",

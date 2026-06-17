@@ -80,6 +80,15 @@ const userSchema = new Schema({
     pin: {
         type: String,
         default: null
+    },
+    failedPinAttempts: {
+        type: Number,
+        default: 0
+    },
+
+    lockUntil: {
+        type: Date,
+        default: null
     }
 }, { timestamps: true });
 
